@@ -1,5 +1,6 @@
 import asyncio
 
+
 class EmailService:
     """
     A mock email service for sending alerts.

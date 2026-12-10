@@ -1,7 +1,9 @@
-import requests
 import json
-from datetime import datetime
 import os
+from datetime import datetime
+
+import requests
+
 
 def ingest_from_usgs(bronze_dir="data/bronze"):
     """

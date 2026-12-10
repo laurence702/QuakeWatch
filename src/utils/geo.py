@@ -1,4 +1,5 @@
-from math import radians, cos, sin, asin, sqrt
+from math import asin, cos, radians, sin, sqrt
+
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """

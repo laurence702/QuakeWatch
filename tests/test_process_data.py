@@ -1,8 +1,11 @@
-import os
-import pytest
-import pandas as pd
 import json
+import os
+
+import pandas as pd
+import pytest
+
 from src.process_data import process_bronze_to_silver
+
 
 @pytest.fixture
 def sample_bronze_data():

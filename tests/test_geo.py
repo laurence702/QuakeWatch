@@ -1,5 +1,5 @@
-import pytest
 from src.utils.geo import haversine_distance
+
 
 def test_haversine_distance():
     """

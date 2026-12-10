@@ -1,5 +1,6 @@
 import os
 
+
 def load_env():
     """
     Loads environment variables from .env file if it exists.

@@ -1,9 +1,9 @@
-import pytest
-import pandas as pd
-import os
 import asyncio
-from pathlib import Path
-from unittest.mock import patch, MagicMock, call
+from unittest.mock import MagicMock, patch
+
+import pandas as pd
+import pytest
+
 from src.analyze_and_alert import analyze_and_alert
 from src.subscription_manager import add_subscriber, init_db
 

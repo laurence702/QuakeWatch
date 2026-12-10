@@ -1,14 +1,16 @@
-import streamlit as st
-import pandas as pd
-import plotly.express as px
 import os
 import sys
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 
 # Add the project root to the sys.path
 # This ensures that 'src' can be imported as a package
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.subscription_manager import add_subscriber
+
 
 def run_dashboard():
     """
