@@ -1,8 +1,9 @@
-import os
-import pytest
 import json
-import requests
+import os
 from unittest.mock import patch
+
+import requests
+
 from src.ingest_data import ingest_from_usgs
 
 

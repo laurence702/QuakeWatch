@@ -1,7 +1,8 @@
-import sqlite3
 import datetime
-from geopy.geocoders import Nominatim
+import sqlite3
 from pathlib import Path
+
+from geopy.geocoders import Nominatim
 
 # Define the database path relative to this file
 DB_PATH = Path(__file__).parent.parent / "subscriptions.db"
@@ -29,7 +30,9 @@ def add_subscriber(email: str, location: str):
     Adds a new subscriber to the database.
     Geocodes the location string to get latitude and longitude.
     """
+    init_db()
     geolocator = Nominatim(user_agent="earthquake_alerter")
+    conn = None
     try:
         location_data = geolocator.geocode(location)
         if not location_data:
@@ -48,12 +51,11 @@ def add_subscriber(email: str, location: str):
             location_name=excluded.location_name,
             latitude=excluded.latitude,
             longitude=excluded.longitude
-        """, (email, location, lat, lon, datetime.datetime.now(datetime.UTC))) # Fixed deprecation warning
+        """, (email, location, lat, lon, datetime.datetime.now(datetime.UTC)))
         
         conn.commit()
     except Exception as e:
         print(f"Error adding subscriber: {e}")
-        # In a real app, you'd want more robust error handling
         raise
     finally:
         if conn:
@@ -61,6 +63,7 @@ def add_subscriber(email: str, location: str):
 
 def get_all_subscribers():
     """Fetches all subscribers from the database."""
+    init_db()
     conn = sqlite3.connect(DB_PATH)
     # Return rows as dictionaries for easier use
     conn.row_factory = sqlite3.Row

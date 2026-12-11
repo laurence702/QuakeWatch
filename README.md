@@ -1,60 +1,73 @@
 # QuakeWatch
 
-Databricks Medallion lakehouse over live USGS seismic feeds — Delta Lake, PySpark, Airflow, Streamlit.
+[![CI](https://github.com/laurence702/QuakeWatch/actions/workflows/ci.yml/badge.svg)](https://github.com/laurence702/QuakeWatch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-```mermaid
-flowchart LR
-  A[USGS live feed] --> B[Bronze<br/>raw JSON]
-  B --> C[Silver<br/>cleaned Delta tables]
-  C --> D[Gold<br/>aggregated metrics]
-  D --> E[Streamlit<br/>geospatial dashboard]
-  F[(Airflow DAGs)] -.orchestrates.-> B & C & D
-```
+A small earthquake pipeline over the public USGS feed. It saves the raw response, cleans it into Parquet, picks out events of magnitude 4.5 and above, and shows the day's activity on a Streamlit map.
 
-![Geospatial dashboard — magnitude-filtered world map with earthquake list and daily event count chart](dashboard.png)
-
-## What it does
-
-Ingests live earthquake data from the [USGS GeoJSON Feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) on a schedule, refines it through Bronze → Silver → Gold Delta Lake layers, triggers magnitude-threshold alerts for significant events (M 5.0+), and serves the results through an interactive Streamlit dashboard with a geospatial map, filterable event list, and time-series chart.
+It is a learning project: an open-source take on a Microsoft Fabric earthquake pipeline, written in plain Python and pandas. It is not a warning system. Alerts are printed to the console and no email is sent.
 
 ## Architecture
 
-| Layer | Path | What happens |
-|---|---|---|
-| **Bronze** | `data/bronze/` | Raw JSON fetched from USGS, timestamped, written as-is |
-| **Silver** | `data/silver/` | Parsed into tabular Parquet — magnitude, location, depth, time — archived after processing |
-| **Gold** | `data/gold/` | Filtered to M ≥ 5.0; deduplicated alert log |
-| **Orchestration** | `dags/` | Airflow DAGs schedule ingest → process → analyse, with retries |
-| **Dashboard** | `src/dashboard.py` | Streamlit + Plotly: world map, data table, daily bar chart |
-
-## Stack
-
-`Python 3` · `Apache Airflow` · `Delta Lake` · `PySpark` · `Parquet` · `Streamlit` · `Plotly` · `Databricks` · `Docker`
-
-## Running locally
-
-```bash
-# 1. Create and activate a virtual environment
-python -m venv .venv && source .venv/bin/activate
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Fetch initial data
-python src/ingest_data.py
-
-# 4. Process into Silver layer
-python src/process_data.py
-
-# 5. Analyse and generate Gold / alerts
-python src/analyze_and_alert.py
-
-# 6. Launch the dashboard
-streamlit run src/dashboard.py
+```mermaid
+flowchart LR
+  U[USGS all_day feed] --> I[ingest_data]
+  I --> B[(Bronze: raw JSON)]
+  B --> P[process_data]
+  P --> S[(Silver: Parquet)]
+  S --> A[analyze_and_alert]
+  A --> G[(Gold: magnitude 4.5 and above)]
+  A --> C[Console alert for subscribers within 300 km]
+  S --> D[Streamlit dashboard]
+  D -- subscribe form --> Q[(SQLite subscribers)]
+  Q --> A
 ```
 
-For the full Airflow-orchestrated version, see `docker-compose.yml`.
+| Step | Code | What it does |
+|---|---|---|
+| Ingest | `src/ingest_data.py` | Fetches the past day of events and writes the response unchanged to `data/bronze/` |
+| Process | `src/process_data.py` | Flattens each event into a Parquet row in `data/silver/`, then archives the JSON |
+| Analyse | `src/analyze_and_alert.py` | Writes significant events to `data/gold/`, skips IDs already alerted, matches subscribers by haversine distance |
+| Dashboard | `src/dashboard.py` | Map, magnitude filter, summary figures, table and subscribe form |
 
-## Project context
+`run.sh` runs the three pipeline steps once, then starts the dashboard. Nothing schedules it.
 
-Built as part of a structured data-engineering programme — converting coursework into a production-shaped, open-source repository rather than a notebook. The architecture mirrors a Microsoft Fabric Medallion pipeline; this version runs on open-source tooling so the design decisions are visible.
+## Run it locally
+
+Needs Python 3.11.
+
+```bash
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+./run.sh
+```
+
+Then open http://localhost:8501.
+
+With Docker:
+
+```bash
+docker build -t quakewatch .
+docker run -p 8501:8501 quakewatch
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+make verify
+```
+
+The tests mock the USGS request and the geocoder, and use temporary directories and databases.
+
+## Known limitations
+
+- No scheduler. Each run fetches once.
+- The dashboard reads only the newest Silver file and caches it, so restart it to see new data.
+- Alerts are a mock that prints to the console. The SMTP settings in `src/utils/config.py` are not wired to it.
+- The subscribe form has no email confirmation or unsubscribe. Do not expose it publicly as it stands.
+- Subscribers live in a local SQLite file, which a container restart discards.
+- The USGS request has no timeout or retry.
+- Place names are geocoded through the public Nominatim service, which is rate limited.
+
+A Databricks version is planned and not built.

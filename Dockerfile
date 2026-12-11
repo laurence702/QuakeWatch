@@ -1,5 +1,5 @@
 # Use an official lightweight Python image
-FROM python:3.11-slim-bullseye
+FROM python:3.11-slim
 
 # Set the working directory in the container
 WORKDIR /app
@@ -7,12 +7,7 @@ WORKDIR /app
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PYTHONPATH /app
-
-# Install system dependencies that might be needed by Python packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+ENV PYTHONPATH=/app
 
 # Copy the requirements file and install dependencies
 COPY requirements.txt .

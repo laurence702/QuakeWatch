@@ -1,8 +1,11 @@
-import pytest
-import sqlite3
 import os
-from unittest.mock import MagicMock, patch
-from src.subscription_manager import add_subscriber, get_all_subscribers, init_db, TABLE_NAME, DB_PATH # Import DB_PATH
+import sqlite3
+from unittest.mock import MagicMock
+
+import pytest
+
+from src.subscription_manager import DB_PATH, TABLE_NAME, add_subscriber, get_all_subscribers, init_db  # Import DB_PATH
+
 
 @pytest.fixture(autouse=True)
 def use_test_db(monkeypatch, tmp_path):
@@ -112,3 +115,23 @@ def test_add_subscriber_updates_existing(mock_geolocator):
     assert updated_subscriber['location_name'] == "Location B"
     assert updated_subscriber['latitude'] == 40.7128
     assert updated_subscriber['longitude'] == -74.0060
+
+
+def test_fresh_database_needs_no_manual_setup(mock_geolocator, monkeypatch, tmp_path):
+    """A clean checkout has no database file, so the first call must create the table."""
+    fresh_db = tmp_path / "fresh.db"
+    monkeypatch.undo()
+    monkeypatch.setattr("src.subscription_manager.DB_PATH", fresh_db)
+    monkeypatch.setattr("src.subscription_manager.Nominatim", mock_geolocator)
+
+    assert get_all_subscribers() == []
+    add_subscriber("new@example.com", "Lagos")
+
+    assert [s["email"] for s in get_all_subscribers()] == ["new@example.com"]
+
+
+def test_unknown_location_reports_the_geocoding_error(mock_geolocator):
+    mock_geolocator.return_value.geocode.return_value = None
+
+    with pytest.raises(ValueError, match="Could not geocode location"):
+        add_subscriber("someone@example.com", "nowhere at all")

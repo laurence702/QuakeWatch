@@ -44,3 +44,11 @@ venv.bak/
 env.bak/
 *.db
 subscriptions.db
+
+# Local notes and drafts
+*CENTRAL_MEMORY*.md
+*HANDOFF*.md
+docs/social/
+docs/assets/*prompt*
+scratch/
+graphify-out/

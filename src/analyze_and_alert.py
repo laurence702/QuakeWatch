@@ -1,6 +1,8 @@
-import pandas as pd
-import os
 import asyncio
+import os
+
+import pandas as pd
+
 from src.subscription_manager import get_all_subscribers
 from src.utils.geo import haversine_distance
 from src.utils.messaging import send_bulk_alerts
@@ -63,7 +65,7 @@ async def analyze_and_alert(silver_dir="data/silver", gold_dir="data/gold"):
                 f.write(f"{alert_id}\n")
         return
 
-    print(f"\n--- 🚨 Checking {len(new_alerts_df)} New Significant Earthquakes Against {len(subscribers)} Subscribers ---")
+    print(f"\n--- Checking {len(new_alerts_df)} new significant earthquakes against {len(subscribers)} subscribers ---")
     
     notifications_to_send = []
     
